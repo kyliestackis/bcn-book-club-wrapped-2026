@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Club Wrapped</title>
+<meta name="claude:search" content="A year-in-review trivia game for a book club. Players tap book spines in a ribbon-tied stack to choose books, answer up to 25 multiple-choice questions without being told which were right, then tap through result cards: score, best book, book to reread and reader type. A cranberry sweater-knit cover with string lights, bold colours that change with each book, chunky lettering and confetti. Also a book quiz or reading wrap-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3a0a1e;--bg:#8a1b2e;--fg:#fff1dc;--show:"Bowlby One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 17px/1.45 Figtree,"Trebuchet MS",sans-serif;overflow-x:clip;transition:background-color .35s}
+[hidden]{display:none!important}
+.cozy main{min-height:calc(100% - 120px)}
+main{position:relative;max-width:34rem;min-height:100%;margin:auto;padding:16px 18px 32px;display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--show);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,11vw,54px)}
+h2{font-size:clamp(23px,6.2vw,32px);line-height:1.15}
+h1:focus,h2:focus{outline:none}
+p{margin:0}
+button{font:700 17px/1.3 Figtree,"Trebuchet MS",sans-serif;color:var(--fg);background:none;border:2.5px solid var(--fg);border-radius:14px;min-height:54px;padding:12px 16px;text-align:left;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+button:disabled{cursor:default}
+.go{background:var(--fg);color:var(--bg);text-align:center;border-radius:99px}
+.go:disabled{opacity:.55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* cozy sweater look for the cover and results screens */
+#trim{display:none}
+.cozy{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1 1 7 6 13 1V6L7 11 1 6Z' fill='%23000' opacity='.09'/%3E%3C/svg%3E")}
+.cozy #trim{display:block}
+#knit{height:78px;background-repeat:repeat-x;background-position:center top}
+#lights{display:flex;justify-content:center;overflow:hidden;height:46px;margin-top:-4px}
+#lights svg{flex:none;width:180px;height:46px}
+#lights .b{animation:glow 3s ease-in-out infinite alternate}
+#lights .b:nth-of-type(even){animation-delay:-1.5s}
+@keyframes glow{from{opacity:.65}to{opacity:1}}
+</style>
+<div id="trim" aria-hidden="true"><div id="knit"></div><div id="lights"></div></div>
+<main>
+
+<style>
+#bars{display:flex;gap:4px;margin-bottom:20px}
+#bars i{flex:1;height:5px;border-radius:9px;background:var(--fg);opacity:.25}
+#bars i.on{opacity:1}
+</style>
+<div id="bars" aria-hidden="true"></div>
+
+<style>
+.stack{position:relative;margin-top:62px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.stack button{border:2.5px solid transparent;border-radius:5px 9px 9px 5px;min-height:46px;padding:5px 31% 5px 14px;font-size:15px;line-height:1.15;transition:transform .2s}
+.stack button small{display:block;font-weight:500;font-size:13px;margin-top:2px}
+.stack button[aria-pressed=false]{background:none!important;color:var(--fg)!important;border:2.5px dashed var(--fg);transform:translateX(-10px)}
+.ribbon{position:absolute;right:19%;top:-3px;bottom:-3px;width:26px;background:#fff8ea;box-shadow:inset -8px 0 #e8cfa6;pointer-events:none}
+.bow{position:absolute;right:calc(19% + 13px);top:-62px;width:150px;transform:translateX(50%);pointer-events:none}
+.fine{font-size:15px}
+.pick{display:flex;gap:8px;align-items:center}.pick p{flex:1;font-weight:700}.pick button{min-height:44px;padding:6px 14px;border-radius:99px;font-size:15px}
+#begin{position:sticky;bottom:12px;z-index:2;box-shadow:0 0 0 6px var(--bg)}
+</style>
+<section id="intro">
+  <h1 tabindex="-1">Book Club Wrapped 2026</h1>
+  <p>A year of reading, tied up with a bow. Answer up to 25 questions, then unwrap your results at the end.</p>
+  <div class="pick"><p>Tap any book you didn't read to leave it out.</p><button id="all">All</button><button id="none">None</button></div>
+  <div class="stack" id="stack" role="group" aria-label="Books in the trivia"></div>
+  <p class="fine">Spoilers ahead for every book you leave in.</p>
+  <button class="go" id="begin">Start the trivia</button>
+</section>
+
+<style>
+#quiz .tag{font-weight:800}
+#quiz .tag span{display:block;font-weight:500;font-size:15px}
+#options{display:grid;gap:10px;margin-top:4px}
+#options .picked{background:var(--fg);color:var(--bg)}
+#options button:disabled:not(.picked){opacity:.6}
+#lock{min-height:1.45em;font-weight:700}
+</style>
+<section id="quiz" hidden>
+  <div class="tag"><div id="book"></div><span id="count"></span></div>
+  <h2 id="question" tabindex="-1"></h2>
+  <div id="options"></div>
+  <p id="lock" aria-live="polite"></p>
+  <button class="go" id="next" hidden>Next question</button>
+</section>
+
+<style>
+#card{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding-block:12px}
+#card .big{font-family:var(--show);font-size:clamp(84px,29vw,160px);line-height:.95}
+#card .lead{font-weight:700;font-size:20px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:700;font-size:16px;line-height:1.25}
+.row div{display:flex;gap:5px}
+.row i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--fg)}
+.row i.on{background:var(--fg)}
+.rows{display:grid;gap:9px}
+details{border-top:2.5px solid var(--fg);padding-top:6px}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:12px}
+details ol{padding-left:22px;margin:6px 0}
+#party{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#party i{position:absolute;top:-24px;width:10px;height:18px;animation:drop linear infinite}
+@keyframes drop{to{transform:translate(30px,110vh) rotate(720deg)}}
+.acts{display:grid;gap:10px}
+</style>
+<section id="end" hidden>
+  <div id="party" aria-hidden="true"></div>
+  <div id="card"></div>
+  <div class="acts">
+    <button class="go" id="more">Keep unwrapping</button>
+    <button class="go" id="copy">Copy my results</button>
+    <button id="again" style="text-align:center;border-radius:99px">Play again</button>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const C = [['#ffc629', '#3a0a1e'], ['#1c49cc', '#ffffff'], ['#ff9cc5', '#3a0a1e'], ['#0b5563', '#ffffff'], ['#fff1dc', '#3a0a1e'], ['#1f5a41', '#ffffff'], ['#7fdfe6', '#3a0a1e'], ['#ff9a3d', '#3a0a1e'], ['#c9b3ff', '#3a0a1e']];
+// ---- EDIT HERE: books. key: [title, author]
+const BOOKS = {
+  sugar: ['A Court of Sugar and Spice', 'Rebecca F. Kenney'],
+  you: ['You, Again', 'Kate Goldbeck'],
+  acosh: ['A Court of Splintered Harmony', 'Sarah J. Maas'],
+  maggie: ['This Kingdom Will Not Kill Me', 'Ilona Andrews'],
+  devour: ['Devour Me', 'Emily Rath'],
+  sky: ['Across the Vanishing Sky', 'Catherine Cowles'],
+  killed: ['Because I Killed Him', 'Edith Birde'],
+  ipb1: ['Ice Planet Barbarians', 'Ruby Dixon, book 1'],
+  ipb2: ['Barbarian Alien', 'Ruby Dixon, Ice Planet book 2'],
+  ipb3: ['Barbarian Lover', 'Ruby Dixon, Ice Planet book 3'],
+  fury: ['Fury Bound', 'Sable Sorensen'],
+  poison: ['The Poison Daughter', 'Sheila Masterson'],
+  draco: ['Draco Malfoy and the Mortifying Ordeal of Being in Love', 'isthisselfcare'],
+  reel: ['Reel', 'Kennedy Ryan'],
+  love: ['Love and Other Words', 'Christina Lauren'],
+  blood: ['Blood Over Bright Haven', 'M. L. Wang'],
+  heated: ['Heated Rivalry', 'Rachel Reid'],
+  done: ['Done and Dusted', 'Lyla Sage'],
+};
+Object.values(BOOKS).forEach((b, i) => b.push(...C[i % C.length]));
+// ---- EDIT HERE: questions. [book key, question, [correct answer, then three wrong ones]]
+const QUESTIONS = [
+  ["sugar", "Who is Clara and Louisa's godfather?", ["Drosselmeyer", "Rumpelstiltskin", "Bluebeard", "Scrooge"]],
+  ["sugar", "What is the nutcracker really?", ["A cursed Fae prince", "An enchanted toy soldier", "A trapped demon", "A lost human king"]],
+  ["sugar", "What first brings the Nutcracker doll to life?", ["Louisa's blood on his broken arm", "A kiss from Clara", "Cranking the lever on his back", "Cracking a walnut at midnight"]],
+  ["sugar", "What does Clara promise the Sugarplum Faerie in return for guiding her back to her friends?", ["A painting made by her", "A vial of her blood", "A lock of her hair", "One of her memories"]],
+  ["sugar", "Once his curse is broken, what does Lir turn into to fly Louisa to her sister?", ["A silver dragon", "A white reindeer", "A giant moth", "A golden bird"]],
+  ["you", "Which classic movie inspired You, Again?", ["When Harry Met Sally", "You've Got Mail", "Sleepless in Seattle", "Notting Hill"]],
+  ["you", "What do Ari and Josh find out when they first meet?", ["They are seeing the same woman", "They have rented the same apartment", "They are up for the same job", "They share a birthday"]],
+  ["you", "What does Ari want to make it as?", ["A comedian", "A chef", "A novelist", "A photographer"]],
+  ["you", "Who does Josh fire, making Ari furious?", ["Radhya, her best friend", "Briar, his sister", "Gabe, her comedy partner", "Sophie, his girlfriend"]],
+  ["you", "What kind of place is Brodsky's, run by Josh's family?", ["A Jewish deli", "An Italian bakery", "A jazz club", "A comedy theater"]],
+  ["acosh", "Whose childhood does the book open with?", ["Azriel's", "Cassian's", "Lucien's", "Elain's"]],
+  ["acosh", "What is said to be locked inside the six-sided box?", ["Koschei's death", "The Dread Trove", "Bryaxis", "Vassa's curse"]],
+  ["acosh", "Which event does Bryaxis turn into a nightmare?", ["Nyx's Naming Day", "Nesta's mating ceremony", "The Starfall party", "The Blood Rite"]],
+  ["acosh", "Why is the Inner Circle angry with Nesta at the start?", ["She gave Bryce the Mask", "She freed Koschei", "She left Cassian for Eris", "She joined the Autumn Court"]],
+  ["acosh", "What does the Prison take from Nesta's hand near the end?", ["Gwydion", "Truth-Teller", "Ataraxia", "The Harp"]],
+  ["maggie", "In which city does Maggie wake up, lying in a muddy ditch?", ["Kair Toren", "Rifthold", "Velaris", "Ankh-Morpork"]],
+  ["maggie", "What kind of creature is the red, otter-like animal that keeps following Maggie?", ["A stelka", "A lorsse", "A kroast", "An Andikan warhorse"]],
+  ["maggie", "What does the Sleepless Duke tell Maggie to buy with the coins he gives her?", ["Shoes", "A warm cloak", "A hot meal", "A sword"]],
+  ["maggie", "Who is the head of the Shears, the secret network of spies and assassins?", ["Solentine Dagarra", "Derog Olgren", "Ulmar Hreban", "Damaes Serras"]],
+  ["maggie", "What name does Maggie give when Reynald asks for her full name?", ["Maggie the Undying", "Maggie the Sleepless", "Maggie of Sosna", "Maggie of Kair Toren"]],
+  ["devour", "On which New England island does the story take place?", ["Burr Island", "Nantucket", "Block Island", "Mount Desert Island"]],
+  ["devour", "What kind of undead creature is Dáinn?", ["A wraith", "A vampire", "A revenant", "A banshee"]],
+  ["devour", "What is the name of Jasper's tea and tarot shop?", ["Salt & Sage", "The Cat's Meow", "Heirloom Café", "The Carousel"]],
+  ["devour", "Which bird must Birdie report to Jasper right away if she sees one?", ["A raven", "A crow", "An owl", "A seagull"]],
+  ["devour", "Which ritual makes Birdie a member of the Burr Island Coven?", ["A handfasting", "A blood moon rite", "A tarot reading", "A tea leaf reading"]],
+  ["sky", "Who is Brae searching for in Starlight Grove?", ["Nova, her best friend", "Cora, her sister", "Skylar, her daughter", "Holly, her old roommate"]],
+  ["sky", "What is the name of Brae's search-and-rescue dog?", ["Yeti", "Scout", "Bear", "Juno"]],
+  ["sky", "What did Dex do before he moved home?", ["He was a hacker for the FBI", "He was a deputy sheriff", "He was a park ranger", "He was a crime reporter"]],
+  ["sky", "What do the Archer brothers secretly run?", ["The Hourglass Network", "The Compass Project", "The Starlight Society", "The North Star Agency"]],
+  ["sky", "Who turns out to be the kidnapper?", ["Deputy Travis", "Sheriff Miller", "Deputy Roger", "Brae's ex, Vincent"]],
+  ["killed", "Which sport was Loredana a rising star in?", ["Fencing", "Archery", "Boxing", "Swimming"]],
+  ["killed", "What color is Loredana's caste?", ["Green", "Orange", "Purple", "Blue"]],
+  ["killed", "What is the name of Edmund's twin sister?", ["Rosamund", "Charlotte", "Irene", "Vivian"]],
+  ["killed", "What is the banned drug called?", ["Bliss", "Haze", "Velvet", "Lull"]],
+  ["killed", "What is in the water when Irene throws Loredana off the yacht?", ["Piranhas", "Sharks", "Electric eels", "Crocodiles"]],
+  ["ipb1", "What is the symbiont that lets the women survive the planet called?", ["A khui", "A sa-kohtsk", "A metlak", "A dvisti"]],
+  ["ipb1", "What nickname do the stranded women give the planet?", ["Not-Hoth", "New Alaska", "Frostbite", "Snowball"]],
+  ["ipb1", "Who is the sa-khui chief who finds Georgie?", ["Vektal", "Raahosh", "Aehako", "Haeden"]],
+  ["ipb1", "What do the sa-khui call the pull between fated mates?", ["Resonance", "Imprinting", "The calling", "The tether"]],
+  ["ipb1", "What visible change does a khui cause in its host?", ["Glowing blue eyes", "Small horns", "A tail", "White hair"]],
+  ["ipb2", "Where does Raahosh take Liz while she is unconscious?", ["To a hidden cave", "To the tribal caves", "To the crashed ship", "To the healer"]],
+  ["ipb2", "What does Liz make to prove herself as a hunter?", ["A bow and arrows", "A bone spear", "A rope snare", "A slingshot"]],
+  ["ipb2", "How does Raahosh lead the metlaks away from Liz?", ["He throws himself off a cliff with them", "He sets a cave on fire", "He dives under the ice", "He lures them with meat"]],
+  ["ipb2", "What punishment does Vektal give Raahosh?", ["Exile", "Losing his spear", "A duel", "A winter without a mate"]],
+  ["ipb2", "What news does the healer Maylak give Liz?", ["She is pregnant", "Her khui is dying", "She can go home", "She has a twin"]],
+  ["ipb3", "What makes Kira stand out from the other women?", ["A translator in her ear", "A mechanical hand", "A mark on her palm", "Glowing hair"]],
+  ["ipb3", "What does Kira overhear?", ["The aliens are coming back", "Vektal plans to leave", "The khui are dying", "A rescue ship is on its way"]],
+  ["ipb3", "What is the elders' cave really?", ["An old crashed spaceship", "A frozen temple", "A hollow volcano", "A giant creature's skeleton"]],
+  ["ipb3", "How does Kira stop the aliens?", ["She crashes their ship into the mountains", "She trades herself for the others", "She poisons their food", "She traps them under the ice"]],
+  ["ipb3", "Who is Kira's mate?", ["Aehako", "Haeden", "Raahosh", "Vektal"]],
+  ["fury", "What is the name of Meryn's direwolf?", ["Anassa", "Cratos", "Lumina", "Venna"]],
+  ["fury", "What has Meryn's little sister Saela been turned into?", ["A Siphon", "A direwolf", "A Bonded warrior", "A shadow"]],
+  ["fury", "What is Killian using to steal Meryn's power?", ["An engagement bracelet", "A silver necklace", "A crown", "A locket"]],
+  ["fury", "How does Izabel die?", ["She drinks from Meryn's poisoned goblet", "She falls in battle with Jonah", "She is bitten by Saela", "She drowns near the island"]],
+  ["fury", "Who takes over Stark's body at the end?", ["Nocturn", "Alistair Brightbane", "Cyril Valtiere", "King Lucien"]],
+  ["poison", "How does Harlow kill?", ["With a kiss", "With a touch of her hand", "With a song", "With her blood"]],
+  ["poison", "What is Harlow's vigilante name?", ["The Poison Vixen", "The Widow", "The Night Rose", "The Viper"]],
+  ["poison", "What is the name of the walled city?", ["Lunameade", "Havenwood", "Elvodeen", "Kennymyra"]],
+  ["poison", "Why can't Harlow's power kill Henry?", ["He has already died and been brought back", "He drinks an antidote every day", "He wears an enchanted ring", "He is secretly her cousin"]],
+  ["poison", "Who is the rebel leader Rochelli?", ["Harlow's brother Kellan", "Her bodyguard Gaven", "Henry's friend Carter", "Her brother-in-law Rafe"]],
+  ["draco", "What is Draco's job?", ["Auror", "Healer", "Unspeakable", "Potions master"]],
+  ["draco", "What is Hermione secretly working on?", ["A cure for lycanthropy", "A cure for the Cruciatus curse", "A new kind of wand", "A way to restore lost memories"]],
+  ["draco", "What do the Malfoy rings let Draco and Hermione sense?", ["Each other's pain and heartbeats", "Each other's thoughts", "Any lie they tell", "Dark magic nearby"]],
+  ["draco", "What is the Malfoy house-elf who fusses over Draco's outfits called?", ["Henriette", "Winky", "Delphine", "Clothilde"]],
+  ["draco", "Who unleashes the demon that finishes off Greyback?", ["A convent of nuns", "The Malfoy ancestors", "Harry and Ron", "Theo and Blaise"]],
+  ["reel", "What is Neevah doing on Broadway when Canon spots her?", ["Working as an understudy", "Selling tickets", "Designing costumes", "Playing in the orchestra"]],
+  ["reel", "Which era does Dessi Blue's story belong to?", ["The Harlem Renaissance", "The disco years", "The silent film era", "The birth of hip-hop"]],
+  ["reel", "How did Canon first learn about Dessi Blue?", ["From a road sign", "From an old record", "From his mother", "From a museum exhibit"]],
+  ["reel", "Who composes the music for the film?", ["Monk", "Lawson", "Takira", "Cal"]],
+  ["reel", "Who turns out to be a donor match for Neevah?", ["Her sister", "Her mother", "Canon", "Takira"]],
+  ["love", "Where do Macy and Elliot curl up to read together?", ["Her closet", "A treehouse", "His attic", "A window seat"]],
+  ["love", "What do Macy and Elliot always ask each other?", ["What's your favorite word?", "What are you reading?", "What did you dream about?", "What's your secret?"]],
+  ["love", "In which wine country town is Macy's weekend house?", ["Healdsburg", "Sonoma", "Napa", "Calistoga"]],
+  ["love", "Who is Macy engaged to when she runs into Elliot again?", ["Sean", "Duncan", "Andreas", "Christian"]],
+  ["love", "What does Macy do for a living as an adult?", ["She is a doctor", "She is a librarian", "She is a novelist", "She is a teacher"]],
+  ["blood", "What does Sciona become the first woman to be?", ["A highmage", "A queen of Tiran", "A city guard captain", "A high priestess"]],
+  ["blood", "What was Thomil's job before he became Sciona's assistant?", ["Janitor", "Cook", "Librarian", "Stable hand"]],
+  ["blood", "Who is Carra to Thomil?", ["His niece", "His wife", "His mother", "His daughter"]],
+  ["blood", "What does Sciona learn the Otherrealm really is?", ["The lands outside the barrier", "The afterlife", "The distant past", "A dream shared by mages"]],
+  ["blood", "What do Thomil's people cross to reach Tiran?", ["A frozen lake", "A desert", "A mountain pass", "A burning forest"]],
+  ["heated", "Which team is Shane captain of?", ["The Montreal Voyageurs", "The Boston Bears", "The Toronto Guardians", "The New York Admirals"]],
+  ["heated", "What does Ilya cook for Shane at his place?", ["A tuna melt", "Borscht", "Pancakes", "A grilled cheese"]],
+  ["heated", "What drink does Ilya keep in the fridge for Shane?", ["Ginger ale", "Root beer", "Iced tea", "Cream soda"]],
+  ["heated", "What does Rose Landry, who dates Shane briefly, do for a living?", ["She is an actress", "She is a figure skater", "She is a sports reporter", "She is a doctor"]],
+  ["heated", "Who walks in on Shane and Ilya at the cottage?", ["Shane's father", "Shane's mother", "Scott Hunter", "Svetlana"]],
+  ["done", "In which Wyoming town is the book set?", ["Meadowlark", "Bluebell", "Sweetwater", "Larkspur"]],
+  ["done", "Which rodeo event does Emmy compete in?", ["Barrel racing", "Bull riding", "Team roping", "Bronc riding"]],
+  ["done", "What is the name of Luke's bar?", ["The Devil's Boot", "The Rusty Spur", "The Broken Bit", "The Blue Rebel"]],
+  ["done", "What does Luke build for Emmy at the ranch?", ["A barrel racing course", "A new cabin", "A porch swing", "A horse trailer"]],
+  ["done", "How does Gus react when Emmy kisses Luke in front of everyone?", ["He punches Luke", "He faints", "He bursts out laughing", "He leaves town"]],
+];
+const LENGTH = 25, SHELF = Object.keys(BOOKS).join();
+// [lowest share right, reader type, what it means]
+const TYPES = [
+  [1, 'The Annotator', 'You read with a pen in your hand and it shows. The rest of the club should copy your notes.'],
+  [.8, 'The Page Turner', 'You did the reading and remembered nearly all of it. A safe pair of hands at any meeting.'],
+  [.5, 'The Vibes Reader', "You couldn't name every character, but you know exactly how each book made you feel."],
+  [.25, 'The Skimmer', 'You got the gist. Sometimes the gist is enough to hold up your end of the chat.'],
+  [0, 'Here for the Snacks', 'Every book club needs one. You bring the cheese board and nobody asks questions.'],
+];
+
+// snowflake band: each character is one knitted stitch (o cream, g green, . plain)
+const KNIT = ['oooooooooooooooo', 'g.g.g.g.g.g.g.g.', '................', '...o...o...o....', '..o.o..o..o.o...', '...o.o.o.o.o....', '.....ooooo......', '.ooooooooooooo..', '.....ooooo......', '...o.o.o.o.o....', '..o.o..o..o.o...', '...o...o...o....', '................'];
+const stitches = [...KNIT, KNIT[1], KNIT[0]].flatMap((row, y) => [...row].map((c, x) => c === '.' ? '' : `<path d="M${x * 6} ${y * 5}l3 2.6 3-2.6v3l-3 2.6-3-2.6z" fill="${c === 'o' ? '#fff1dc' : '#6fbf95'}"/>`)).join('');
+document.getElementById('knit').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="78">${stitches}</svg>`)}")`;
+const bulb = (x, y, c) => `<g class="b"><circle cx="${x}" cy="${y + 9}" r="12" fill="${c}" opacity=".28"/><rect x="${x - 2.5}" y="${y - 2}" width="5" height="6" fill="#123524"/><path d="M${x} ${y + 19}c-7-5-6-15 0-15s7 10 0 15z" fill="${c}"/></g>`;
+document.getElementById('lights').innerHTML = `<svg viewBox="0 0 180 46"><path d="M0 4Q90 36 180 4" fill="none" stroke="#123524" stroke-width="2.5"/>${bulb(22, 11, '#ffd166')}${bulb(67, 19, '#ff9cc5')}${bulb(113, 19, '#ffd166')}${bulb(158, 11, '#8fdcb0')}</svg>`.repeat(12);
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// deals questions round-robin, so every chosen book gets an equal share
+const fresh = (started, skip = []) => {
+  const piles = shuffle(Object.keys(BOOKS).filter(k => !skip.includes(k))).map(k => shuffle(QUESTIONS.keys()).filter(i => QUESTIONS[i][0] === k));
+  const order = [];
+  while (order.length < LENGTH && piles.some(p => p.length)) for (const p of piles) if (p.length && order.length < LENGTH) order.push(p.pop());
+  return { started, skip, order: shuffle(order), picks: [], card: 0, shelf: SHELF };
+};
+let state, shownAt = 0;
+const right = n => state.picks[n] === QUESTIONS[state.order[n]][2][0];
+const cozy = () => { paint('#8a1b2e', '#fff1dc'); document.body.classList.add('cozy'); };
+const paint = (bg, fg) => { document.body.classList.remove('cozy'); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--fg', fg); };
+const bars = (total, on) => $('bars').replaceChildren(...Array.from({ length: total }, (_, i) => el('i', null, i < on ? 'on' : '')));
+
+function render() {
+  const done = state.picks.length, total = state.order.length;
+  const view = !state.started ? 'intro' : done < total ? 'quiz' : 'end';
+  for (const id of ['intro', 'quiz', 'end']) $(id).hidden = id !== view;
+  shownAt = performance.now();
+  if (view === 'intro') intro(total);
+  if (view === 'quiz') ask(done, total);
+  if (view === 'end') unwrap();
+}
+
+function intro(total) {
+  cozy();
+  bars(0, 0);
+  for (const b of $('stack').querySelectorAll('button')) b.setAttribute('aria-pressed', !state.skip.includes(b.dataset.k));
+  const n = Object.keys(BOOKS).length - state.skip.length;
+  $('begin').disabled = !total;
+  $('begin').textContent = total ? `Start: ${n} ${n === 1 ? 'book' : 'books'}, ${total} questions` : 'Pick at least one book';
+}
+
+function ask(n, total) {
+  const [key, question, answers] = QUESTIONS[state.order[n]];
+  const [title, , bg, fg] = BOOKS[key];
+  paint(bg, fg);
+  bars(total, n);
+  $('book').textContent = title;
+  $('count').textContent = `Question ${n + 1} of ${total}`;
+  $('question').textContent = question;
+  $('lock').textContent = '';
+  $('next').hidden = true;
+  $('options').replaceChildren(...shuffle(answers).map(text => {
+    const b = el('button', text);
+    b.onclick = () => {
+      if (performance.now() - shownAt < 350) return; // ignores a double tap on Next
+      for (const o of $('options').children) o.disabled = true;
+      b.className = 'picked';
+      state.picks.push(text);
+      bars(total, n + 1);
+      $('lock').textContent = 'Locked in.';
+      $('next').textContent = n + 1 === total ? 'Unwrap my results' : 'Next question';
+      $('next').hidden = false;
+      $('next').focus();
+    };
+    return b;
+  }));
+}
+
+function results() {
+  const total = state.order.length, by = {};
+  state.order.forEach((q, n) => { const s = by[QUESTIONS[q][0]] ??= { k: QUESTIONS[q][0], got: 0, of: 0 }; s.of++; if (right(n)) s.got++; });
+  const books = Object.values(by).sort((a, b) => b.got / b.of - a.got / a.of || (a.got ? b.of - a.of : a.of - b.of)); // ties: more questions counts for more
+  const score = books.reduce((s, b) => s + b.got, 0);
+  return { total, books, score, type: TYPES.find(t => score / total >= t[0]) };
+}
+
+function unwrap() {
+  const { total, books, score, type } = results();
+  const best = books[0], worst = books[books.length - 1], perfect = score === total;
+  const cards = [() => {
+    cozy();
+    return [head('You got'), el('div', score, 'big'), el('p', perfect ? `out of ${total}. A perfect score!` : `right out of ${total}.`, 'lead')];
+  }];
+  const bookCard = (b, title, line) => () => {
+    paint(BOOKS[b.k][2], BOOKS[b.k][3]);
+    return [el('p', title, 'lead'), head(BOOKS[b.k][0]), el('p', `by ${BOOKS[b.k][1]}`), el('p', line)];
+  };
+  if (books.length > 1 && best.got / best.of > worst.got / worst.of) {
+    cards.push(bookCard(best, 'The book you knew best', `${best.got} of ${best.of} right. You could lead this discussion.`));
+    cards.push(bookCard(worst, 'The one to reread', `${worst.got} of ${worst.of} right. We won't tell the group.`));
+  }
+  cards.push(() => {
+    cozy();
+    const rows = el('div', null, 'rows');
+    for (const b of books) {
+      const r = el('div', null, 'row'), dots = el('div');
+      dots.setAttribute('role', 'img');
+      dots.setAttribute('aria-label', `${b.got} of ${b.of} right`);
+      dots.append(...Array.from({ length: b.of }, (_, i) => el('i', null, i < b.got ? 'on' : '')));
+      r.append(el('span', BOOKS[b.k][0]), dots);
+      rows.append(r);
+    }
+    const out = [el('p', 'Your reader type', 'lead'), head(type[1]), el('p', type[2]), rows];
+    if (!perfect) {
+      const d = el('details'), ol = el('ol');
+      d.append(el('summary', 'See the ones you missed'), ol);
+      state.order.forEach((q, n) => {
+        if (right(n)) return;
+        const li = el('li', QUESTIONS[q][1]);
+        li.append(el('br'), el('strong', QUESTIONS[q][2][0]), ` (you said: ${state.picks[n]})`);
+        ol.append(li);
+      });
+      out.push(d);
+    }
+    return out;
+  });
+  state.card = Math.min(state.card, cards.length - 1);
+  const last = state.card === cards.length - 1;
+  $('card').replaceChildren(...cards[state.card]());
+  bars(cards.length, state.card + 1);
+  $('more').hidden = last;
+  $('copy').hidden = $('again').hidden = !last;
+  $('copy').textContent = 'Copy my results';
+  const party = state.card === 0 || perfect;
+  $('party').replaceChildren(...Array.from({ length: party ? (perfect ? 60 : 22) : 0 }, (_, i) => {
+    const c = el('i');
+    c.style.cssText = `left:${Math.random() * 100}%;background:${['#ffc629', '#ff9cc5', '#fff1dc', '#4c9a72'][i % 4]};animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s`;
+    return c;
+  }));
+}
+function head(text) { const h = el('h1', text); h.tabIndex = -1; return h; }
+
+const show = () => { render(); scrollTo(0, 0); document.querySelector('section:not([hidden]) [tabindex]').focus(); };
+const widths = [88, 80, 94, 97, 85, 91];
+$('stack').append(...Object.entries(BOOKS).map(([k, [title, author, bg, fg]], i) => {
+  const b = el('button', title);
+  b.append(el('small', author));
+  b.dataset.k = k;
+  b.style.cssText = `background:${bg};color:${fg};width:${widths[i % widths.length]}%`;
+  b.onclick = () => { state = fresh(false, state.skip.includes(k) ? state.skip.filter(x => x !== k) : [...state.skip, k]); render(); };
+  return b;
+}));
+$('stack').insertAdjacentHTML('beforeend', `<div class="ribbon"></div><svg class="bow" viewBox="0 0 150 74" aria-hidden="true">
+<path d="M70 56 40 74 52 74 78 60ZM80 56 110 74 98 74 72 60Z" fill="#e8cfa6"/>
+<path d="M75 50C52 8 12-6 6 18S38 62 75 52ZM75 50C98 8 138-6 144 18S112 62 75 52Z" fill="#fff8ea"/>
+<path d="M75 50C56 26 30 14 24 24S46 50 75 51ZM75 50C94 26 120 14 126 24S104 50 75 51Z" fill="#e8cfa6"/>
+<rect x="62" y="38" width="26" height="27" rx="8" fill="#fff8ea"/><path d="M80 38a8 8 0 0 1 8 8v11a8 8 0 0 1-8 8Z" fill="#e8cfa6"/></svg>`);
+$('all').onclick = () => { state = fresh(false); render(); };
+$('none').onclick = () => { state = fresh(false, Object.keys(BOOKS)); render(); };
+$('begin').onclick = () => { state = fresh(true, state.skip); show(); };
+$('next').onclick = show;
+$('more').onclick = () => { if (performance.now() - shownAt < 350) return; state.card++; show(); };
+$('again').onclick = () => { state = fresh(false, state.skip); show(); };
+$('copy').onclick = async () => {
+  const { total, books, score, type } = results();
+  const text = `Book Club Wrapped 2026\nI got ${score} of ${total}. Reader type: ${type[1]}\n` + books.map(b => `${BOOKS[b.k][0]}: ${b.got}/${b.of}`).join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied. Paste it in the group chat'; }
+  catch { $('copy').textContent = "Couldn't copy. Try a screenshot"; }
+};
+console.assert(QUESTIONS.every(([k, q, a]) => BOOKS[k] && q && new Set(a).size === 4), 'bad question data');
+const start = saved => { state = saved && Array.isArray(saved.order) && Array.isArray(saved.picks) && Array.isArray(saved.skip) && saved.skip.every(k => BOOKS[k]) && saved.order.length <= LENGTH && saved.order.every(i => QUESTIONS[i]) && saved.shelf === SHELF ? saved : fresh(false); render(); };
+window.claude?.hot?.snapshot(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
